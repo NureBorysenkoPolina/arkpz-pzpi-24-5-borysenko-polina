@@ -1,57 +1,39 @@
 using System.Net.Mime;
 using Clinic.Api.Data.Entities;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Technician")]
 [Produces(MediaTypeNames.Application.Json)]
 [Route("api/device-state-events")]
-public sealed class DeviceStateEventsController(ICrudService<DeviceStateEvent> service) : ControllerBase
+public sealed class DeviceStateEventsController(
+    ICrudService<DeviceStateEvent> queryService,
+    IDeviceMonitoringService monitoringService) : ControllerBase
 {
     [HttpGet]
-    [EndpointSummary("Get all device-state-events")]
-    [EndpointDescription("Returns all device-state-events resources.")]
-    [ProducesResponseType(typeof(IEnumerable<DeviceStateEvent>), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<ActionResult<IEnumerable<DeviceStateEvent>>> GetAll(CancellationToken ct) =>
-        Ok(await service.GetAllAsync(ct));
+    [ProducesResponseType(typeof(IEnumerable<DeviceStateEvent>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<DeviceStateEvent>>> GetAll(CancellationToken cancellationToken) =>
+        Ok(await queryService.GetAllAsync(cancellationToken));
 
     [HttpGet("{id:guid}")]
-    [EndpointSummary("Get device-state-events by id")]
-    [EndpointDescription("Returns a device-state-events resource identified by id.")]
-    [ProducesResponseType(typeof(DeviceStateEvent), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType(typeof(DeviceStateEvent), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<DeviceStateEvent>> GetById(Guid id, CancellationToken ct)
+    public async Task<ActionResult<DeviceStateEvent>> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var entity = await service.GetByIdAsync(id, ct);
-        return entity is null ? NotFound() : Ok(entity);
+        var stateEvent = await queryService.GetByIdAsync(id, cancellationToken);
+        return stateEvent is null ? NotFound() : Ok(stateEvent);
     }
 
     [HttpPost]
-    [EndpointSummary("Create device-state-events")]
-    [EndpointDescription("Creates a new device-state-events resource.")]
-    [ProducesResponseType(typeof(DeviceStateEvent), StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<DeviceStateEvent>> Create(DeviceStateEvent entity, CancellationToken ct)
+    [ProducesResponseType(typeof(DeviceStateEvent), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<DeviceStateEvent>> Record(DeviceStateEvent stateEvent, CancellationToken cancellationToken)
     {
-        var created = await service.CreateAsync(entity, ct);
+        var created = await monitoringService.RecordDeviceStateAsync(stateEvent, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
-
-    [HttpPut("{id:guid}")]
-    [EndpointSummary("Update device-state-events")]
-    [EndpointDescription("Updates an existing device-state-events resource.")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(Guid id, DeviceStateEvent entity, CancellationToken ct) =>
-        await service.UpdateAsync(id, entity, ct) ? NoContent() : NotFound();
-
-    [HttpDelete("{id:guid}")]
-    [EndpointSummary("Delete device-state-events")]
-    [EndpointDescription("Deletes an existing device-state-events resource.")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken ct) =>
-        await service.DeleteAsync(id, ct) ? NoContent() : NotFound();
 }

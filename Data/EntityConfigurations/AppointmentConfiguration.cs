@@ -8,6 +8,8 @@ public sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appointm
 {
     public void Configure(EntityTypeBuilder<Appointment> builder)
     {
+        builder.HasIndex(entity => new { entity.SpecialistId, entity.StartsAt, entity.EndsAt });
+        builder.HasIndex(entity => new { entity.RoomId, entity.StartsAt, entity.EndsAt });
         builder.HasOne<Client>()
             .WithMany()
             .HasForeignKey(entity => entity.ClientId);

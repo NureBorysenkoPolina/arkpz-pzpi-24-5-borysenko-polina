@@ -1,11 +1,13 @@
 using System.Net.Mime;
 using Clinic.Api.Data.Entities;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Technician")]
 [Produces(MediaTypeNames.Application.Json)]
 [Route("api/monitoring-rules")]
 public sealed class MonitoringRulesController(ICrudService<MonitoringRule> service) : ControllerBase
@@ -29,6 +31,7 @@ public sealed class MonitoringRulesController(ICrudService<MonitoringRule> servi
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Create monitoring-rules")]
     [EndpointDescription("Creates a new monitoring-rules resource.")]
     [ProducesResponseType(typeof(MonitoringRule), StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -40,6 +43,7 @@ public sealed class MonitoringRulesController(ICrudService<MonitoringRule> servi
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Update monitoring-rules")]
     [EndpointDescription("Updates an existing monitoring-rules resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -48,6 +52,7 @@ public sealed class MonitoringRulesController(ICrudService<MonitoringRule> servi
         await service.UpdateAsync(id, entity, ct) ? NoContent() : NotFound();
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Delete monitoring-rules")]
     [EndpointDescription("Deletes an existing monitoring-rules resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

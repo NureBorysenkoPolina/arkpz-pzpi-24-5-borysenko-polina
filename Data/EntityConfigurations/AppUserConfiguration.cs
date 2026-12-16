@@ -11,5 +11,6 @@ public sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.HasIndex(entity => entity.Email).IsUnique();
         builder.Property(entity => entity.Email).HasMaxLength(320);
         builder.Property(entity => entity.DisplayName).HasMaxLength(200);
+        builder.Property(entity => entity.PasswordHash).HasMaxLength(500).IsRequired();
     }
 }

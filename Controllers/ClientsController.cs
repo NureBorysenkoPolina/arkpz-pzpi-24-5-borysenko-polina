@@ -1,11 +1,13 @@
 using System.Net.Mime;
 using Clinic.Api.Data.Entities;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Receptionist")]
 [Produces(MediaTypeNames.Application.Json)]
 [Route("api/clients")]
 public sealed class ClientsController(ICrudService<Client> service) : ControllerBase

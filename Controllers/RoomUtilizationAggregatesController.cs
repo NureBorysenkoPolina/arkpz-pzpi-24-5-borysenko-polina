@@ -1,57 +1,47 @@
-using System.Net.Mime;
+using System.Security.Claims;
+using Clinic.Api.Auth;
 using Clinic.Api.Data.Entities;
+using Clinic.Api.Exceptions;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
-[Produces(MediaTypeNames.Application.Json)]
+[Authorize(Roles = "Admin,Receptionist")]
 [Route("api/room-utilization-aggregates")]
-public sealed class RoomUtilizationAggregatesController(ICrudService<RoomUtilizationAggregate> service) : ControllerBase
+public sealed class RoomUtilizationAggregatesController(IRoomUtilizationService service) : ControllerBase
 {
     [HttpGet]
-    [EndpointSummary("Get all room-utilization-aggregates")]
-    [EndpointDescription("Returns all room-utilization-aggregates resources.")]
-    [ProducesResponseType(typeof(IEnumerable<RoomUtilizationAggregate>), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<ActionResult<IEnumerable<RoomUtilizationAggregate>>> GetAll(CancellationToken ct) =>
-        Ok(await service.GetAllAsync(ct));
+    [ProducesResponseType(typeof(IEnumerable<RoomUtilizationAggregate>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<RoomUtilizationAggregate>>> GetAll(CancellationToken cancellationToken) =>
+        Ok(await service.GetAllAsync(cancellationToken));
 
     [HttpGet("{id:guid}")]
-    [EndpointSummary("Get room-utilization-aggregates by id")]
-    [EndpointDescription("Returns a room-utilization-aggregates resource identified by id.")]
-    [ProducesResponseType(typeof(RoomUtilizationAggregate), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType(typeof(RoomUtilizationAggregate), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RoomUtilizationAggregate>> GetById(Guid id, CancellationToken ct)
+    public async Task<ActionResult<RoomUtilizationAggregate>> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var entity = await service.GetByIdAsync(id, ct);
-        return entity is null ? NotFound() : Ok(entity);
+        var aggregate = await service.GetByIdAsync(id, cancellationToken);
+        return aggregate is null ? NotFound() : Ok(aggregate);
     }
 
-    [HttpPost]
-    [EndpointSummary("Create room-utilization-aggregates")]
-    [EndpointDescription("Creates a new room-utilization-aggregates resource.")]
-    [ProducesResponseType(typeof(RoomUtilizationAggregate), StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<RoomUtilizationAggregate>> Create(RoomUtilizationAggregate entity, CancellationToken ct)
+    [HttpPost("calculate")]
+    [ProducesResponseType(typeof(RoomUtilizationAggregate), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RoomUtilizationAggregate>> Calculate(
+        CalculateRoomUtilizationRequest request,
+        CancellationToken cancellationToken)
     {
-        var created = await service.CreateAsync(entity, ct);
-        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
+            throw new BusinessRuleException("The authenticated user identity is invalid.");
+
+        return Ok(await service.CalculateAsync(
+            request.RoomId,
+            request.PeriodStart,
+            request.PeriodEnd,
+            actorId,
+            cancellationToken));
     }
-
-    [HttpPut("{id:guid}")]
-    [EndpointSummary("Update room-utilization-aggregates")]
-    [EndpointDescription("Updates an existing room-utilization-aggregates resource.")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(Guid id, RoomUtilizationAggregate entity, CancellationToken ct) =>
-        await service.UpdateAsync(id, entity, ct) ? NoContent() : NotFound();
-
-    [HttpDelete("{id:guid}")]
-    [EndpointSummary("Delete room-utilization-aggregates")]
-    [EndpointDescription("Deletes an existing room-utilization-aggregates resource.")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken ct) =>
-        await service.DeleteAsync(id, ct) ? NoContent() : NotFound();
 }

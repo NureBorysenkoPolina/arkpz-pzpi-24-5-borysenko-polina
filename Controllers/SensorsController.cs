@@ -1,11 +1,13 @@
 using System.Net.Mime;
 using Clinic.Api.Data.Entities;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Technician")]
 [Produces(MediaTypeNames.Application.Json)]
 [Route("api/sensors")]
 public sealed class SensorsController(ICrudService<Sensor> service) : ControllerBase
@@ -29,6 +31,7 @@ public sealed class SensorsController(ICrudService<Sensor> service) : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Create sensors")]
     [EndpointDescription("Creates a new sensors resource.")]
     [ProducesResponseType(typeof(Sensor), StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -40,6 +43,7 @@ public sealed class SensorsController(ICrudService<Sensor> service) : Controller
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Update sensors")]
     [EndpointDescription("Updates an existing sensors resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -48,6 +52,7 @@ public sealed class SensorsController(ICrudService<Sensor> service) : Controller
         await service.UpdateAsync(id, entity, ct) ? NoContent() : NotFound();
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Delete sensors")]
     [EndpointDescription("Deletes an existing sensors resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

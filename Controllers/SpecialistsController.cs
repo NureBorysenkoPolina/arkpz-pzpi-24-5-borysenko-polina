@@ -1,11 +1,13 @@
 using System.Net.Mime;
 using Clinic.Api.Data.Entities;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Receptionist,Specialist")]
 [Produces(MediaTypeNames.Application.Json)]
 [Route("api/specialists")]
 public sealed class SpecialistsController(ICrudService<Specialist> service) : ControllerBase
@@ -29,6 +31,7 @@ public sealed class SpecialistsController(ICrudService<Specialist> service) : Co
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Create specialists")]
     [EndpointDescription("Creates a new specialists resource.")]
     [ProducesResponseType(typeof(Specialist), StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -40,6 +43,7 @@ public sealed class SpecialistsController(ICrudService<Specialist> service) : Co
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Update specialists")]
     [EndpointDescription("Updates an existing specialists resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -48,6 +52,7 @@ public sealed class SpecialistsController(ICrudService<Specialist> service) : Co
         await service.UpdateAsync(id, entity, ct) ? NoContent() : NotFound();
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Delete specialists")]
     [EndpointDescription("Deletes an existing specialists resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

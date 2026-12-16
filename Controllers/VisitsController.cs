@@ -1,14 +1,16 @@
 using System.Net.Mime;
 using Clinic.Api.Data.Entities;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Receptionist,Specialist")]
 [Produces(MediaTypeNames.Application.Json)]
 [Route("api/visits")]
-public sealed class VisitsController(ICrudService<Visit> service) : ControllerBase
+public sealed class VisitsController(IVisitService service) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Get all visits")]
@@ -54,4 +56,14 @@ public sealed class VisitsController(ICrudService<Visit> service) : ControllerBa
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct) =>
         await service.DeleteAsync(id, ct) ? NoContent() : NotFound();
+
+    [HttpPost("{id:guid}/complete")]
+    [EndpointSummary("Complete a visit")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Complete(Guid id, CompleteVisitRequest request, CancellationToken ct) =>
+        await service.CompleteAsync(id, request.Summary, ct) ? NoContent() : NotFound();
 }
+
+public sealed record CompleteVisitRequest(string? Summary);

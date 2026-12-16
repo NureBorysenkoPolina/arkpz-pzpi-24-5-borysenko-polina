@@ -1,11 +1,13 @@
 using System.Net.Mime;
 using Clinic.Api.Data.Entities;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Specialist")]
 [Produces(MediaTypeNames.Application.Json)]
 [Route("api/specialist-availability")]
 public sealed class SpecialistAvailabilityController(ICrudService<SpecialistAvailability> service) : ControllerBase
@@ -29,6 +31,7 @@ public sealed class SpecialistAvailabilityController(ICrudService<SpecialistAvai
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Create specialist-availability")]
     [EndpointDescription("Creates a new specialist-availability resource.")]
     [ProducesResponseType(typeof(SpecialistAvailability), StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -40,6 +43,7 @@ public sealed class SpecialistAvailabilityController(ICrudService<SpecialistAvai
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Update specialist-availability")]
     [EndpointDescription("Updates an existing specialist-availability resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -48,6 +52,7 @@ public sealed class SpecialistAvailabilityController(ICrudService<SpecialistAvai
         await service.UpdateAsync(id, entity, ct) ? NoContent() : NotFound();
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Delete specialist-availability")]
     [EndpointDescription("Deletes an existing specialist-availability resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

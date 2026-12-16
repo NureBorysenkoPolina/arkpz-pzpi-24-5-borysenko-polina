@@ -8,6 +8,7 @@ public sealed class ClinicServiceConfiguration : IEntityTypeConfiguration<Clinic
 {
     public void Configure(EntityTypeBuilder<ClinicService> builder)
     {
+        builder.HasIndex(entity => entity.Name).IsUnique();
         builder.Property(entity => entity.Name).HasMaxLength(200);
     }
 }

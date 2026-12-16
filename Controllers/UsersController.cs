@@ -1,57 +1,64 @@
-using System.Net.Mime;
-using Clinic.Api.Data.Entities;
+using System.Security.Claims;
+using Clinic.Api.Auth;
+using Clinic.Api.Exceptions;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
-[Produces(MediaTypeNames.Application.Json)]
+[Authorize(Roles = "Admin")]
 [Route("api/users")]
-public sealed class UsersController(ICrudService<AppUser> service) : ControllerBase
+public sealed class UsersController(IAdministrationService service) : ControllerBase
 {
     [HttpGet]
-    [EndpointSummary("Get all users")]
-    [EndpointDescription("Returns all users resources.")]
-    [ProducesResponseType(typeof(IEnumerable<AppUser>), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<ActionResult<IEnumerable<AppUser>>> GetAll(CancellationToken ct) =>
-        Ok(await service.GetAllAsync(ct));
+    [ProducesResponseType(typeof(IEnumerable<AdminUserResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<AdminUserResponse>>> GetAll(CancellationToken cancellationToken) =>
+        Ok(await service.GetUsersAsync(cancellationToken));
 
     [HttpGet("{id:guid}")]
-    [EndpointSummary("Get users by id")]
-    [EndpointDescription("Returns a users resource identified by id.")]
-    [ProducesResponseType(typeof(AppUser), StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType(typeof(AdminUserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<AppUser>> GetById(Guid id, CancellationToken ct)
+    public async Task<ActionResult<AdminUserResponse>> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var entity = await service.GetByIdAsync(id, ct);
-        return entity is null ? NotFound() : Ok(entity);
+        var user = await service.GetUserAsync(id, cancellationToken);
+        return user is null ? NotFound() : Ok(user);
     }
 
     [HttpPost]
-    [EndpointSummary("Create users")]
-    [EndpointDescription("Creates a new users resource.")]
-    [ProducesResponseType(typeof(AppUser), StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<AppUser>> Create(AppUser entity, CancellationToken ct)
+    [ProducesResponseType(typeof(AdminUserResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AdminUserResponse>> Create(CreateUserRequest request, CancellationToken cancellationToken)
     {
-        var created = await service.CreateAsync(entity, ct);
+        var created = await service.CreateUserAsync(request, GetActorId(), cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    [HttpPut("{id:guid}")]
-    [EndpointSummary("Update users")]
-    [EndpointDescription("Updates an existing users resource.")]
+    [HttpPut("{id:guid}/active")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(Guid id, AppUser entity, CancellationToken ct) =>
-        await service.UpdateAsync(id, entity, ct) ? NoContent() : NotFound();
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SetActive(Guid id, SetUserActiveRequest request, CancellationToken cancellationToken) =>
+        await service.SetUserActiveAsync(id, request.IsActive, GetActorId(), cancellationToken)
+            ? NoContent()
+            : NotFound();
 
-    [HttpDelete("{id:guid}")]
-    [EndpointSummary("Delete users")]
-    [EndpointDescription("Deletes an existing users resource.")]
+    [HttpPut("{id:guid}/password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken ct) =>
-        await service.DeleteAsync(id, ct) ? NoContent() : NotFound();
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ResetPassword(Guid id, ResetPasswordRequest request, CancellationToken cancellationToken) =>
+        await service.ResetPasswordAsync(id, request.Password, GetActorId(), cancellationToken)
+            ? NoContent()
+            : NotFound();
+
+    private Guid GetActorId() =>
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId)
+            ? actorId
+            : throw new BusinessRuleException("The authenticated administrator identity is invalid.");
 }
+
+public sealed record SetUserActiveRequest(bool IsActive);
+
+public sealed record ResetPasswordRequest(string Password);

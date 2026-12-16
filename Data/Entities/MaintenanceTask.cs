@@ -10,6 +10,7 @@ public sealed class MaintenanceTask : IEntity
     public string Priority { get; set; } = "Medium";
     public string Status { get; set; } = "Open";
     public DateTime? DueAt { get; set; }
+    public DateTime? StartedAt { get; set; }
     public DateTime? ClosedAt { get; set; }
     public string? CompletionSummary { get; set; }
 }

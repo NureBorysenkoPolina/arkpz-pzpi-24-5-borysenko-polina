@@ -1,11 +1,13 @@
 using System.Net.Mime;
 using Clinic.Api.Data.Entities;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Technician")]
 [Produces(MediaTypeNames.Application.Json)]
 [Route("api/devices")]
 public sealed class DevicesController(ICrudService<Device> service) : ControllerBase
@@ -29,6 +31,7 @@ public sealed class DevicesController(ICrudService<Device> service) : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Create devices")]
     [EndpointDescription("Creates a new devices resource.")]
     [ProducesResponseType(typeof(Device), StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -40,6 +43,7 @@ public sealed class DevicesController(ICrudService<Device> service) : Controller
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Update devices")]
     [EndpointDescription("Updates an existing devices resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -48,6 +52,7 @@ public sealed class DevicesController(ICrudService<Device> service) : Controller
         await service.UpdateAsync(id, entity, ct) ? NoContent() : NotFound();
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Delete devices")]
     [EndpointDescription("Deletes an existing devices resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

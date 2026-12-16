@@ -41,6 +41,11 @@ namespace Clinic.Api.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
@@ -84,11 +89,11 @@ namespace Clinic.Api.Migrations
 
                     b.HasIndex("ClientId");
 
-                    b.HasIndex("RoomId");
-
                     b.HasIndex("ServiceId");
 
-                    b.HasIndex("SpecialistId");
+                    b.HasIndex("RoomId", "StartsAt", "EndsAt");
+
+                    b.HasIndex("SpecialistId", "StartsAt", "EndsAt");
 
                     b.ToTable("Appointments");
                 });
@@ -158,6 +163,10 @@ namespace Clinic.Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("[Email] IS NOT NULL AND [Email] <> ''");
+
                     b.ToTable("Clients");
                 });
 
@@ -183,6 +192,9 @@ namespace Clinic.Api.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("Services");
                 });
@@ -325,6 +337,9 @@ namespace Clinic.Api.Migrations
                     b.Property<Guid>("RoomId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -427,6 +442,32 @@ namespace Clinic.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("Roles");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000001"),
+                            Description = "Full system administration",
+                            Name = "Admin"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000002"),
+                            Description = "Client and appointment management",
+                            Name = "Receptionist"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000003"),
+                            Description = "Specialist clinical workflows",
+                            Name = "Specialist"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000004"),
+                            Description = "Equipment and maintenance workflows",
+                            Name = "Technician"
+                        });
                 });
 
             modelBuilder.Entity("Clinic.Api.Data.Entities.Room", b =>
@@ -450,6 +491,9 @@ namespace Clinic.Api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("Rooms");
                 });

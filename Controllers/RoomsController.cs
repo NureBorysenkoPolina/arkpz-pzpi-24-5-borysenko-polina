@@ -1,11 +1,13 @@
 using System.Net.Mime;
 using Clinic.Api.Data.Entities;
 using Clinic.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Receptionist,Technician")]
 [Produces(MediaTypeNames.Application.Json)]
 [Route("api/rooms")]
 public sealed class RoomsController(ICrudService<Room> service) : ControllerBase
@@ -29,6 +31,7 @@ public sealed class RoomsController(ICrudService<Room> service) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Create rooms")]
     [EndpointDescription("Creates a new rooms resource.")]
     [ProducesResponseType(typeof(Room), StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -40,6 +43,7 @@ public sealed class RoomsController(ICrudService<Room> service) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Update rooms")]
     [EndpointDescription("Updates an existing rooms resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -48,6 +52,7 @@ public sealed class RoomsController(ICrudService<Room> service) : ControllerBase
         await service.UpdateAsync(id, entity, ct) ? NoContent() : NotFound();
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     [EndpointSummary("Delete rooms")]
     [EndpointDescription("Deletes an existing rooms resource.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
