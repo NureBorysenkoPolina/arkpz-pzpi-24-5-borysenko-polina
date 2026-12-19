@@ -22,7 +22,6 @@ public static class AdminBootstrapper
 
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        await db.Database.MigrateAsync();
 
         var adminRole = await db.Roles.FirstOrDefaultAsync(x => x.Name == "Admin")
             ?? throw new InvalidOperationException("The Admin role is missing. Apply database migrations before bootstrapping.");
