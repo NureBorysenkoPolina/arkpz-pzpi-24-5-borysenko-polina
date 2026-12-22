@@ -210,3 +210,18 @@ FakesAssemblies/
 *.sln.iml
 /.idea/*
 **/.idea
+
+# Local ESP32 credentials
+esp32-firmware/include/config.h
+
+# PlatformIO build output and downloaded libraries
+esp32-firmware/.pio/
+
+# Python caches and local virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
